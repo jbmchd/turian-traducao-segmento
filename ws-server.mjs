@@ -17,6 +17,12 @@ function broadcast(wss, data) {
 const wss = new WebSocketServer({ port: PORT });
 
 wss.on('connection', (ws) => {
+  // Send current lock snapshot to the new client
+  for (const [segmentId, info] of segmentLocks.entries()) {
+    try {
+      ws.send(JSON.stringify({ type: 'lock:update', segmentId, lockedBy: info.userId }))
+    } catch {}
+  }
   ws.on('message', (data) => {
     try {
       const parsed = JSON.parse(String(data));
@@ -31,6 +37,8 @@ wss.on('connection', (ws) => {
           broadcast(wss, { type: 'lock:update', segmentId, lockedBy: userId });
         } else {
           ws.send(JSON.stringify({ type: 'lock:denied', segmentId, lockedBy: current.userId }));
+          // Also broadcast current lock so everyone (including requester) stays in sync
+          broadcast(wss, { type: 'lock:update', segmentId, lockedBy: current.userId });
         }
       }
       if (type === 'lock:release') {

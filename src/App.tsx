@@ -164,9 +164,11 @@ function App() {
           if (data.type === 'lock:released') {
             setSegments(prev => prev.map(s => getUid(s) === data.segmentId ? { ...s, lock: { isLocked: false, lockedBy: null } } : s))
           }
-          if (data.type === 'lock:denied' && data.segmentId === editingId) {
-            message.error('Este segmento está sendo editado por outra pessoa.')
-            setEditingId(null)
+          if (data.type === 'lock:denied') {
+            if (data.segmentId === editingId) {
+              message.error('Este segmento está sendo editado por outra pessoa.')
+              setEditingId(null)
+            }
           }
           if (data.type === 'segment:updated') {
             setSegments(prev => prev.map(s => getUid(s) === data.segmentId ? { ...s, target: { ...s.target, ...data.payload } } : s))
