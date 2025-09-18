@@ -1,0 +1,172 @@
+[
+    {
+        "id": "507f1f77bcf86cd799439011",
+        "projectId": "507f1f77bcf86cd799439012",
+        "fileId": "507f1f77bcf86cd799439013",
+        "blockId": "P244D057-tu5",
+        "segmentIndex": 0,
+        "segmentKey": "para_1",
+        
+        "source": {
+            "text": "Mauris id ex erat.",
+            "rawText": "<mrk mid='1' mtype='seg'><g id='1'>Mauris id ex erat.</g></mrk>",
+            "tags": [
+            {
+                "id": "1",
+                "type": "inline_open",
+                "name": "g",
+                "position": {"start": 0, "end": 3},
+                "placeholder": "⟨1⟩"
+            }
+            ],
+            "wordCount": 4,
+            "charCount": 17
+        },
+        
+        "target": {
+            "text": "Tradução do texto.",
+            "rawText": "<mrk mid='1' mtype='seg'><g id='1'>Tradução do texto.</g></mrk>", 
+            "tags": [
+                {
+                    "id": "1",
+                    "type": "inline_open",
+                    "name": "g",
+                    "position": {"start": 0, "end": 3},
+                    "placeholder": "⟨1⟩"
+                }
+                ],
+            "wordCount": 3,
+            "charCount": 18
+        },
+        
+        "context": {
+            "before": "Previous segment...",
+            "after": "Next segment...",
+            "notes": "Title element"
+        },
+        
+        "status": "translated",
+        "lock": {
+            "isLocked": false,
+            "lockedBy": null
+        },
+        
+        "tmMatch": {
+            "percentage": 85,
+            "isFuzzy": true,
+            "matchType": "fuzzy"
+        },
+        
+        "validation": {
+            "hasTagErrors": false,
+            "issues": [],
+            "qualityScore": 0.92
+        },
+        
+        "workflow": {
+            "translatedBy": {
+            "id": "507f1f77bcf86cd799439014",
+            "name": "João Silva"
+            },
+            "translatedAt": "2025-01-01T11:30:00Z"
+        },
+        
+        "comments": [
+            {
+            "id": "comment_001",
+            "user": {"id": "...", "name": "Maria"},
+            "text": "Consider formal tone",
+            "createdAt": "2025-01-01T13:00:00Z",
+            "isResolved": false
+            }
+        ],
+        
+        "createdAt": "2025-01-01T10:00:00Z",
+        "updatedAt": "2025-01-01T12:00:00Z"
+    },
+    {
+        "id": "507f1f77bcf86cd799439012",
+        "projectId": "507f1f77bcf86cd799439012",
+        "fileId": "507f1f77bcf86cd799439013",
+        "blockId": "P244D057-tu5",
+        "segmentIndex": 0,
+        "segmentKey": "para_1",
+        
+        "source": {
+            "text": "Mauris id ex erat.",
+            "rawText": "<mrk mid='1' mtype='seg'><g id='1'>Mauris id ex erat.</g></mrk>",
+            "tags": [
+            {
+                "id": "1",
+                "type": "inline_open",
+                "name": "g",
+                "position": {"start": 0, "end": 3},
+                "placeholder": "⟨1⟩"
+            }
+            ],
+            "wordCount": 4,
+            "charCount": 17
+        },
+        
+        "target": {
+            "text": "Tradução do texto.",
+            "rawText": "<mrk mid='1' mtype='seg'><g id='1'>Tradução do texto.</g></mrk>", 
+            "tags": [
+                {
+                    "id": "1",
+                    "type": "inline_open",
+                    "name": "g",
+                    "position": {"start": 0, "end": 3},
+                    "placeholder": "⟨1⟩"
+                }
+                ],
+            "wordCount": 3,
+            "charCount": 18
+        },
+        
+        "context": {
+            "before": "Previous segment...",
+            "after": "Next segment...",
+            "notes": "Title element"
+        },
+        
+        "status": "translated",
+        "lock": {
+            "isLocked": false,
+            "lockedBy": null
+        },
+        
+        "tmMatch": {
+            "percentage": 85,
+            "isFuzzy": true,
+            "matchType": "fuzzy"
+        },
+        
+        "validation": {
+            "hasTagErrors": false,
+            "issues": [],
+            "qualityScore": 0.92
+        },
+        
+        "workflow": {
+            "translatedBy": {
+            "id": "507f1f77bcf86cd799439014",
+            "name": "João Silva"
+            },
+            "translatedAt": "2025-01-01T11:30:00Z"
+        },
+        
+        "comments": [
+            {
+            "id": "comment_001",
+            "user": {"id": "...", "name": "Maria"},
+            "text": "Consider formal tone",
+            "createdAt": "2025-01-01T13:00:00Z",
+            "isResolved": false
+            }
+        ],
+        
+        "createdAt": "2025-01-01T10:00:00Z",
+        "updatedAt": "2025-01-01T12:00:00Z"
+    }
+]
