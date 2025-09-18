@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Layout, List, Typography, Badge, Checkbox, Tag, Input, App as AntApp } from 'antd'
+import { useSegments } from './segmentsContext'
 import dayjs from 'dayjs'
 import './App.css'
 
@@ -27,9 +28,11 @@ const USER_ID = `user_${Math.random().toString(36).slice(2, 8)}`
 
 function App() {
   const { message } = AntApp.useApp()
+  const { startEditing: ctxStartEditing, saveSegment: ctxSaveSegment } = useSegments()
   const [segments, setSegments] = useState<SegmentExt[]>([])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draft, setDraft] = useState<string>('')
+  const [hasTagError, setHasTagError] = useState<boolean>(false)
   const [unsavedIds, setUnsavedIds] = useState<Set<string>>(new Set())
   const wsRef = useRef<WebSocket | null>(null)
   const getUid = (s: SegmentExt) => `${s.id}:${s.segmentKey ?? s.segmentIndex}:${s.__idx}`
@@ -56,8 +59,8 @@ function App() {
     return text
   }
 
-  function buildRawFromPlaceholders(textWithPlaceholders: string, tagName: string, tags: Array<{ id: string; placeholder: string }>): string {
-    // Constrói <mrk><tag id='n'> ... </tag></mrk> envolvendo tudo; cada placeholder abre/fecha a tag
+  function buildRawFromPlaceholders(textWithPlaceholders: string, tagName: string, tags: Array<{ id: string; placeholder: string }>, mrkFrom?: { mid?: string; mtype?: string }): string {
+    // Constrói <mrk><tag id='n'> ... </tag></mrk> envolvendo tudo; cada placeholder abre/fecha a tag, preservando mid/mtype se informados
     const placeholderToId = new Map(tags.map(t => [t.placeholder, t.id]))
     // Tokenizar por placeholders
     const tokenRegex = /⟨\d+⟩/g
@@ -83,7 +86,9 @@ function App() {
       parts.push(`</${tagName}>`)
     }
     const inner = parts.join('')
-    return `<mrk mid='1' mtype='seg'>${inner}</mrk>`
+    const mid = mrkFrom?.mid || '1'
+    const mtype = mrkFrom?.mtype || 'seg'
+    return `<mrk mid='${mid}' mtype='${mtype}'>${inner}</mrk>`
   }
 
   function validatePlaceholders(sourceText: string, targetText: string): { ok: boolean; error?: string } {
@@ -222,7 +227,11 @@ function App() {
     setEditingId(uid)
     const placeholderTarget = renderWithPlaceholders(segment.target.rawText, segment.target.tags)
     setDraft(placeholderTarget)
+    // validação inicial
+    const sourcePh = renderWithPlaceholders((segment as SegmentExt).source.rawText, (segment as SegmentExt).source.tags)
+    setHasTagError(!validatePlaceholders(sourcePh, placeholderTarget).ok)
     requestLock(uid)
+    ctxStartEditing(uid)
   }
 
   function cancelEditing() {
@@ -240,7 +249,9 @@ function App() {
       return
     }
     const uid = getUid(segment)
-    const textWithTags = buildRawFromPlaceholders(draft, segment.target.tags[0]?.name || 'g', segment.target.tags)
+    // preservar atributos mrk do original
+    const mrkMatch = segment.target.rawText.match(/<mrk[^>]*mid=['"]([^'"]+)['"][^>]*mtype=['"]([^'"]+)['"]/)
+    const textWithTags = buildRawFromPlaceholders(draft, segment.target.tags[0]?.name || 'g', segment.target.tags, { mid: mrkMatch?.[1], mtype: mrkMatch?.[2] })
     const textWithoutTags = draft.replace(/⟨\d+⟩/g, '')
     setSegments(prev => prev.map(s => getUid(s) === uid ? { ...s, target: { ...s.target, text: draft, rawText: textWithTags } } : s))
     broadcastUpdate(uid, { text: draft, rawText: textWithTags })
@@ -248,18 +259,17 @@ function App() {
     setEditingId(null)
     setDraft('')
     setUnsavedIds(prev => { const n = new Set(prev); n.delete(uid); return n })
+    setHasTagError(false)
     message.success('Segmento salvo')
-    // Mock save to localStorage
-    const payload = { textWithTags, textWithoutTags, tags: segment.target.tags, updatedAt: new Date().toISOString(), status: 'translated', schemaVersion: 1 }
-    try {
-      localStorage.setItem(`segment:${uid}`, JSON.stringify(payload))
-      const indexRaw = localStorage.getItem(STORAGE_INDEX_KEY)
-      const list: Array<{ uid: string; updatedAt: string }> = indexRaw ? JSON.parse(indexRaw) : []
-      const without = list.filter(x => x.uid !== uid)
-      without.push({ uid, updatedAt: payload.updatedAt })
-      localStorage.setItem(STORAGE_INDEX_KEY, JSON.stringify(without))
-      localStorage.setItem(STORAGE_META_KEY, JSON.stringify({ schemaVersion: 1 }))
-    } catch {}
+    // Persistência via contexto (localStorage por baixo)
+    ctxSaveSegment(uid, { textWithTags, textWithoutTags, tags: segment.target.tags })
+    // foco no próximo segmento
+    const idx = segments.findIndex(s => getUid(s) === uid)
+    const next = segments[idx + 1]
+    if (next) {
+      // pequeno atraso para permitir render
+      setTimeout(() => startEditing(next), 50)
+    }
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>, segment: Segment) {
@@ -271,6 +281,44 @@ function App() {
       e.preventDefault()
       cancelEditing()
     }
+  }
+
+  // Sync entre abas
+  useEffect(() => {
+    const onStorage = (ev: StorageEvent) => {
+      if (!ev.key) return
+      if (ev.key === STORAGE_INDEX_KEY || ev.key.startsWith('segment:')) {
+        // re-hidratar rapidamente
+        setSegments(prev => prev.map(seg => {
+          const uid = getUid(seg)
+          const raw = localStorage.getItem(`segment:${uid}`)
+          if (!raw) return seg
+          try {
+            const ov = JSON.parse(raw)
+            return { ...seg, target: { ...seg.target, rawText: ov.textWithTags ?? seg.target.rawText, text: ov.textWithoutTags ?? seg.target.text, tags: ov.tags ?? seg.target.tags } }
+          } catch { return seg }
+        }))
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
+  // Toolbar helpers
+  function insertPlaceholder(ph: string) {
+    if (!editorRef.current) return
+    const el = editorRef.current
+    const start = el.selectionStart ?? draft.length
+    const end = el.selectionEnd ?? start
+    const next = draft.slice(0, start) + ph + draft.slice(end)
+    setDraft(next)
+    // validação ao vivo
+    const sourcePh = renderWithPlaceholders(segments.find(s => getUid(s) === editingId)?.source.rawText || '', segments.find(s => getUid(s) === editingId)?.source.tags || [])
+    setHasTagError(!validatePlaceholders(sourcePh, next).ok)
+    setTimeout(() => {
+      el.focus()
+      el.selectionStart = el.selectionEnd = start + ph.length
+    }, 0)
   }
 
   return (
@@ -309,7 +357,7 @@ function App() {
                             onKeyDown={(e) => onKeyDown(e, item)}
                             onBlur={() => setUnsavedIds(prev => { const n = new Set(prev); n.add(uid); return n })}
                             autoSize={{ minRows: 3, maxRows: 12 }}
-                            style={{ borderColor: '#d9d9d9', width: '100%' }}
+                            style={{ borderColor: hasTagError ? '#ff4d4f' : '#d9d9d9', width: '100%' }}
                           />
                         ) : (
                           <div
@@ -324,7 +372,7 @@ function App() {
                       </div>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 160, justifyContent: 'flex-end' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 200, justifyContent: 'flex-end' }}>
                     {isEditing ? (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <Tag color="purple">Alt+Enter para salvar</Tag>
@@ -334,7 +382,18 @@ function App() {
                       <>
                         <Badge color={lockedByOther ? 'red' : 'green'} text={lockedByOther ? 'Locked' : 'OK'} />
                         <Tag>MT</Tag>
-                        <Checkbox defaultChecked />
+                        <Checkbox defaultChecked onChange={(e) => {
+                          const checked = e.target.checked
+                          const uid = getUid(item)
+                          setSegments(prev => prev.map(s => getUid(s) === uid ? { ...s, status: checked ? 'reviewed' : s.status } : s))
+                          const raw = localStorage.getItem(`segment:${uid}`)
+                          const payload = raw ? JSON.parse(raw) : {}
+                          payload.status = checked ? 'reviewed' : payload.status
+                          payload.updatedAt = new Date().toISOString()
+                          try {
+                            localStorage.setItem(`segment:${uid}`, JSON.stringify(payload))
+                          } catch {}
+                        }} />
                       </>
                     )}
                   </div>
